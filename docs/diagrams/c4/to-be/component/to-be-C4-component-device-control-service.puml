@@ -1,0 +1,37 @@
+@startuml
+title "C4 Component: DeviceControlService"
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+
+Container(ApiGateway, "API Gateway", "Java, Spring Cloud", "Перенаправляет запросы от пользователей")
+Container(Queue, "Async Message Queue", "Kafka", "Шина данных (входящие команды и исходящая телеметрия)")
+System_Ext(api, "API устройств", "Внешние API устройств")
+
+Container_Boundary(DeviceControlContainer, "DeviceControlService (Java, Spring)") {
+    Component(DeviceCommandController, "DeviceCommandController", "Controller", "Синхронный API для управления устройствами")
+    Component(CommandListener, "CommandListener", "Message Listener", "Прием асинхронных запросов на управление устройствами")
+
+    Component(DeviceManagementService, "DeviceManagementService", "Service", "Бизнес-логика интеграции с внешними API устройств")
+
+    Component(TelemetryDataCollector, "TelemetryDataCollector", "Component", "Сбор(полинг) данных телеметрии устройств")
+    Component(TelemetryPublisher, "TelemetryPublisher", "Message Publisher", "Публикация телеметрии в брокер сообщений")
+}
+
+
+Rel(ApiGateway, DeviceCommandController, "Синхронные команды управления устройствами")
+Rel(DeviceCommandController, DeviceManagementService, "Передает команду")
+
+
+Rel(Queue, CommandListener, "Чтение команд из очереди")
+Rel(CommandListener, DeviceManagementService, "Передает команду")
+
+Rel(DeviceManagementService, api, "Отправляет команды управления во внешние API")
+
+Rel(TelemetryDataCollector, api, "Полинг данных телеметрии устройств")
+Rel(TelemetryDataCollector, TelemetryPublisher, "Передает полученные данные")
+Rel(TelemetryPublisher, Queue, "Публикация телеметрии в брокер сообщений")
+
+@enduml

@@ -1,0 +1,40 @@
+@startuml
+title "C4 Component: AuthService"
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Container(ApiGateway, "API Gateway", "Java, Spring Cloud", "Роутинг запросов")
+ContainerDb(AuthDb, "Database", "PostgreSQL", "Хранит данные пользователей и подписок")
+
+Container_Boundary(AuthServiceContainer, "AuthService (Java, Spring)") {
+
+    Component(AuthController, "AuthController", "Controller", "Принимает запросы на аутентификацию и управление профилем")
+
+    Component(AuthService, "AuthService", "Service", "Выполняет логику авторизации/аутентификации")
+    Component(UserService, "UserService", "Service", "Выполняет бизнес-логику управления пользователями (CRUD операции)")
+    Component(SubscriptionService, "SubscriptionService", "Service", "Управление подписками пользователей")
+
+    Component(UserRepository, "UserRepository", "Repository", "Доступ к данным пользователей")
+    Component(SubscriptionRepository, "SubscriptionRepository", "Repository", "Доступ к данным подписок")
+}
+
+
+Rel(ApiGateway, AuthController, "Запросы авторизации и профиля")
+
+
+Rel(AuthController, AuthService, "Вызывает логику авторизации")
+Rel(AuthController, UserService, "Вызывает операции с данными пользователя")
+Rel(AuthController, SubscriptionService, "Запрашивает данные о подписке")
+
+
+Rel(AuthService, UserRepository, "Использует для чтения")
+Rel(UserService, UserRepository, "Использует для чтения/записи данных")
+Rel(SubscriptionService, SubscriptionRepository, "Использует для чтения/записи данных")
+
+
+Rel(UserRepository, AuthDb, "Чтение/Запись данных")
+Rel(SubscriptionRepository, AuthDb, "Чтение/Запись данных")
+
+@enduml

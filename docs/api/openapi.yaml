@@ -1,0 +1,505 @@
+openapi: 3.0.3
+info:
+  title: Smart Home Ecosystem API
+  description: >
+    Единый публичный REST API для клиентских приложений умного дома (Web/Mobile).
+  version: 1.0.0
+servers:
+  - url: https://api.smarthome.example.com/v1
+    description: Production API Gateway
+tags:
+  - name: Auth
+    description: Аутентификация, подписка и профиль пользователя
+  - name: Houses
+    description: Управление домами и комнатами
+  - name: Devices
+    description: Регистрация устройств и управление
+  - name: Telemetry
+    description: Получение данных телеметрии
+  - name: Scenarios
+    description: Управление автоматизациями и сценариями
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Регистрация нового пользователя
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegistrationRequest'
+      responses:
+        '201':
+          description: Пользователь успешно создан
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Авторизация пользователя
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Успешная авторизация
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+
+  /users/me:
+    get:
+      tags: [Auth]
+      summary: Получение профиля текущего пользователя вместе с активной подпиской
+      responses:
+        '200':
+          description: Профиль пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+
+  /houses:
+    get:
+      tags: [Houses]
+      summary: Получить список домов пользователя
+      responses:
+        '200':
+          description: Список домов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/House'
+    post:
+      tags: [Houses]
+      summary: Создать новый дом
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HouseCreateRequest'
+      responses:
+        '201':
+          description: Дом создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/House'
+
+  /houses/{houseId}/rooms:
+    get:
+      tags: [Houses]
+      summary: Получить список комнат в доме
+      parameters:
+        - name: houseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Список комнат
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Room'
+    post:
+      tags: [Houses]
+      summary: Добавить комнату в дом
+      parameters:
+        - name: houseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: Гостиная
+      responses:
+        '201':
+          description: Комната создана
+
+
+  /rooms/{roomId}/devices:
+    get:
+      tags: [Devices]
+      summary: Список устройств в комнате
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Список устройств
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Device'
+    post:
+      tags: [Devices]
+      summary: Зарегистрировать новое устройство в комнате
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceCreateRequest'
+      responses:
+        '201':
+          description: Устройство зарегистрировано
+
+  /devices/{deviceId}/command:
+    post:
+      tags: [Devices]
+      summary: Отправить прямую команду устройству
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceCommandRequest'
+      responses:
+        '202':
+          description: Команда принята в обработку
+
+
+  /devices/{deviceId}/telemetry:
+    get:
+      tags: [Telemetry]
+      summary: Получить телеметрию устройства
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: metric_name
+          in: query
+          required: false
+          description: Фильтр по названию метрики (например, temperature)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Данные телеметрии за выбранный период
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TelemetryData'
+
+
+  /houses/{houseId}/scenarios:
+    get:
+      tags: [Scenarios]
+      summary: Список сценариев в доме
+      parameters:
+        - name: houseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Сценарии автоматизации
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Scenario'
+    post:
+      tags: [Scenarios]
+      summary: Создать новый сценарий
+      parameters:
+        - name: houseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScenarioCreateRequest'
+      responses:
+        '201':
+          description: Сценарий создан
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    UserRegistrationRequest:
+      type: object
+      required: [email, password, first_name]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+        first_name:
+          type: string
+        second_name:
+          type: string
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+
+    TokenResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        expires_in:
+          type: integer
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: string
+        first_name:
+          type: string
+        second_name:
+          type: string
+        subscription:
+          $ref: '#/components/schemas/Subscription'
+
+    Subscription:
+      type: object
+      properties:
+        id:
+          type: integer
+        active_from:
+          type: string
+          format: date-time
+        active_to:
+          type: string
+          format: date-time
+
+
+    House:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        address:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        role:
+          type: string
+          description: Роль текущего пользователя из UserHouse (OWNER, GUEST)
+
+    HouseCreateRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          example: "Моя Дача"
+        address:
+          type: string
+          example: "ул. Ленина 15"
+
+    Room:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        house_id:
+          type: integer
+        name:
+          type: string
+
+
+    Device:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        room_id:
+          type: integer
+          format: int64
+        type_id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        serial_number:
+          type: string
+        status:
+          type: string
+          enum: [ON, OFF]
+
+    DeviceCreateRequest:
+      type: object
+      required: [type_id, serial_number, name]
+      properties:
+        type_id:
+          type: integer
+        serial_number:
+          type: string
+        name:
+          type: string
+
+    DeviceCommandRequest:
+      type: object
+      required: [command, payload]
+      properties:
+        command:
+          type: string
+          example: "SET_TEMPERATURE"
+        payload:
+          type: object
+          description: Специфичные данные для команды
+          example: { "target_temperature": "23.5", "unit": "celsius" }
+
+
+    TelemetryData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        device_id:
+          type: integer
+          format: int64
+        metric_name:
+          type: string
+          example: "temperature"
+        value:
+          type: number
+          format: float
+        timestamp:
+          type: string
+          format: date-time
+
+
+    Scenario:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        house_id:
+          type: integer
+        name:
+          type: string
+        is_active:
+          type: boolean
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScenarioRule'
+
+    ScenarioRule:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        device_id:
+          type: integer
+          format: int64
+        rule_payload:
+          type: string
+          description: JSON строка или объект с условиями
+          example: '{"condition": "telemetry.temperature > 25", "action": "TURN_ON"}'
+
+    ScenarioCreateRequest:
+      type: object
+      required: [name, rules]
+      properties:
+        name:
+          type: string
+        is_active:
+          type: boolean
+          default: true
+        rules:
+          type: array
+          items:
+            type: object
+            required: [device_id, rule_payload]
+            properties:
+              device_id:
+                type: integer
+              rule_payload:
+                type: string
+                example: '{"condition": "telemetry.temperature > 25", "action": "TURN_ON"}'
+
+security:
+  - bearerAuth: []

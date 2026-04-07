@@ -1,0 +1,42 @@
+@startuml
+title "C4 Component: AutomationService"
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+
+Container(ApiGateway, "API Gateway", "Java, Spring Cloud", "Перенаправляет запросы пользователей")
+Container(Queue, "Async Message Queue", "Kafka", "Шина данных (телеметрия устройств и команды)")
+ContainerDb(AutomationServiceDb, "Database", "PostgreSQL", "Хранит сценарии пользователя")
+
+Container_Boundary(AutomationServiceContainer, "AutomationService (Java, Spring)") {
+
+
+    Component(ScenarioController, "ScenarioController", "Controller", "Принимает запросы на создание, изменение и удаление сценариев")
+    Component(ScenarioService, "ScenarioService", "Service", "Бизнес-логика управления данными сценариев")
+    Component(ScenarioRepository, "ScenarioRepository", "Repository", "Доступ к данным сценариев")
+
+
+    Component(TelemetryMessageListener, "TelemetryMessageListener", "Message Listener", "Слушает сообщения телеметрии устройств")
+    Component(ScenarioExecutionService, "ScenarioExecutionService", "Service", "Анализ сообщений и реакция")
+    Component(DeviceCommandSender, "DeviceCommandSender", "Device Command Sender", "Отправка сообщений-запросов для управления устройствами")
+}
+
+
+Rel(ApiGateway, ScenarioController, "Запрос на управление данными сценариев")
+Rel(ScenarioController, ScenarioService, "Вызывает бизнес-логику управления сценариями")
+Rel(ScenarioService, ScenarioRepository, "пишет/читает данные сценариев")
+
+
+Rel(Queue, TelemetryMessageListener, "Доставляет сообщения телеметрии")
+Rel(TelemetryMessageListener, ScenarioExecutionService, "Передает сообщения с данными телеметрии")
+
+Rel(ScenarioExecutionService, ScenarioRepository, "Чтение данных сценариев")
+Rel(ScenarioExecutionService, DeviceCommandSender, "Отправляет сообщения-запросы")
+Rel(DeviceCommandSender, Queue, "Публикует команды для управления устройствами")
+
+
+Rel(ScenarioRepository, AutomationServiceDb, "Чтение/запись данных")
+
+@enduml
