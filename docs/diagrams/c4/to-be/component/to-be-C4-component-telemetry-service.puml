@@ -1,0 +1,35 @@
+@startuml
+title "C4 Component: TelemetryService"
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+
+Container(ApiGateway, "API Gateway", "Java, Spring Cloud", "Перенаправляет запросы от пользователей")
+Container(Queue, "Async Message Queue", "Kafka", "Шина данных телеметрии устройств")
+ContainerDb(TelemetryDb, "Database", "Time-Series DB", "Хранит историю телеметрии")
+
+Container_Boundary(TelemetryServiceContainer, "TelemetryService (Java, Spring)") {
+
+    Component(TelemetryController, "TelemetryController", "Controller", "Принимает запросы пользователей на получение данных телеметрии")
+
+    Component(TelemetryListener, "TelemetryMessageListener", "Message Listener", "Читает данные телеметрии устройств из шины данных")
+
+    Component(TelemetryService, "TelemetryService", "Service", "Формирование данных телеметрии")
+
+    Component(TelemetryRepository, "TelemetryRepository", "Repository", "Обеспечивает доступ к базе данных")
+}
+
+
+Rel(ApiGateway, TelemetryController, "Запрос на получение данных телеметрии")
+Rel(TelemetryController, TelemetryService, "Запрашивает данные телеметрии")
+Rel(TelemetryService, TelemetryRepository, "Использует для получения данных телеметрии")
+
+
+Rel(Queue, TelemetryListener, "Чтение данных телеметрии")
+Rel(TelemetryListener, TelemetryRepository, "Запись данных телеметрии")
+
+
+Rel(TelemetryRepository, TelemetryDb, "Пишет/Читает данные телеметрии")
+@enduml

@@ -1,0 +1,24 @@
+@startuml
+title "C4 Component: HomeService"
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+
+Container(ApiGateway, "API Gateway", "Java, Spring Cloud", "Перенаправляет запросы от пользователей")
+ContainerDb(HomeServiceDb, "Database", "PostgreSQL", "Хранит конфигурации домов, локаций, владельцев и привязку устройств")
+
+Container_Boundary(HomeServiceContainer, "HomeService (Java, Spring)") {
+    Component(HomeController, "HomeController", "Controller", "Принимает запросы на управлением домом: создание дома, права, локации и устроства")
+    Component(HomeService, "HomeService", "Service", "Выполняет бизнес-логику управления домом: создание дома, права, локации и устроства")
+    Component(HomeRepository, "HomeRepository", "Repository", "Обеспечивает доступ к данным о доме, владельцах, локациях, устройствах")
+}
+
+
+Rel(ApiGateway, HomeController, "Отправляет запросы управления домом")
+Rel(HomeController, HomeService, "Вызывает бизнес-логику управления домом")
+Rel(HomeService, HomeRepository, "Использует для чтения/записи данных дома")
+Rel(HomeRepository, HomeServiceDb, "Чтение/Запись данных")
+
+@enduml

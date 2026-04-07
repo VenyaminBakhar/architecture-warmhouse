@@ -1,0 +1,78 @@
+@startuml
+title "Smart Home Ecosystem ER diagram"
+!define table(x) class x as "x" << (T,#FFAAAA) >>
+!define primary_key(x) <u>x</u>
+table(User) {
+  primary_key(id): BigInt
+  email: string
+  password_hash: string
+  first_name: string
+  second_name: string
+  created_at: datetime
+}
+table(Subscription) {
+  primary_key(id): BigInt
+  user_id: BigInt
+  active_from: datetime
+  active_to: datetime
+}
+User ||--o{ Subscription
+table(House) {
+  primary_key(id): BigInt
+  name: string
+  address: string
+  created_at: datetime
+}
+table(UserHouse) {
+  <u>user_id</u>: BigInt
+  <u>house_id</u>: BigInt
+  role: string
+}
+User ||--o{ UserHouse
+House ||--o{ UserHouse
+table(Room) {
+  primary_key(id): BigInt
+  house_id: BigInt
+  name: string
+}
+House ||--o{ Room
+table(DeviceType) {
+  primary_key(id): BigInt
+  vendor: string
+  model: string
+  protocol: string
+}
+table(Device) {
+  primary_key(id): BigInt
+  room_id: BigInt
+  type_id: BigInt
+  serial_number: string
+  name: string
+  status: string
+}
+DeviceType ||--o{ Device
+Room ||--o{ Device
+table(TelemetryData) {
+  primary_key(id): UUID
+  device_id: BigInt
+  metric_name: string
+  value: float
+  timestamp: datetime
+}
+Device ||--o{ TelemetryData
+table(Scenario) {
+  primary_key(id): BigInt
+  house_id: BigInt
+  name: string
+  is_active: boolean
+}
+House ||--o{ Scenario
+table(ScenarioRule) {
+  primary_key(id): BigInt
+  scenario_id: BigInt
+  device_id: BigInt
+  rule_payload: string
+}
+Scenario ||--o{ ScenarioRule
+Device ||--o{ ScenarioRule
+@enduml

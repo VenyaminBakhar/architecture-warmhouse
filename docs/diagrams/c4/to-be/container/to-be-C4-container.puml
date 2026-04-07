@@ -1,0 +1,61 @@
+@startuml
+title "Умный дом" Container Diagram
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Person(user, "Пользователь", "Пользователь системы умный дом")
+
+Container_Boundary(SmartHomeSystem, "Экосистема Умный Дом") {
+
+    Container(ClientApps, "Client Apps", "Web / Mobile", "Предоставляет доступ пользователю к системе через веб-браузер/мобильный клиент")
+
+    Container(ApiGateway, "API Gateway", "Java, Spring Cloud", "Единая точка входа API, роутинг, аутентификация, лимитирование запросов")
+
+    Container(AuthService, "AuthService", "Java, Spring", "Сервис аутентификации пользователя")
+    ContainerDb(AuthDb, "Database", "PostgreSQL", "Хранит данные пользователей и подписок")
+
+    Container(HomeService, "HomeService", "Java, Spring", "Сервис управление структурой дома")
+    ContainerDb(HomeServiceDb, "Database", "PostgreSQL", "Хранит конфигурации домов, комнат и привязку устройств")
+
+    Container(AutomationService, "AutomationService", "Java, Spring", "Сервис управления сценариями")
+    ContainerDb(AutomationServiceDb, "Database", "PostgreSQL", "Хранит сценарии пользователя")
+
+    Container(TelemetryService, "TelemetryService", "Java, Spring", "Сервис телеметрии устройств")
+    ContainerDb(TelemetryDb, "Database", "Time-Series DB", "Хранит историю телеметрии устройств")
+
+    Container(DeviceControlService, "DeviceControlService", "Java, Spring", "Сервис интеграции с устройствами. Взаимодействует с API устройств")
+
+    Container(Queue, "Async Message Queue", "Kafka", "Шина данных (телеметрия и команды)")
+}
+
+System_Ext(api, "API устройств", "Внешние API устройств")
+
+Rel(user, ClientApps, "Использует")
+Rel(ClientApps, ApiGateway, "Отправляет запросы")
+
+Rel(ApiGateway, AuthService, "Авторизация")
+Rel(AuthService, AuthDb, "Пишет/Читает данные")
+
+Rel(ApiGateway, HomeService, "Управление домом")
+Rel(HomeService, HomeServiceDb, "Пишет/Читает данные")
+
+Rel(ApiGateway, TelemetryService, "Запрос телеметрии")
+Rel(TelemetryService, TelemetryDb, "Читает/Пишет историю")
+
+Rel(ApiGateway, AutomationService, "Настройка сценариев")
+Rel(AutomationService, AutomationServiceDb, "Пишет/Читает данные")
+
+Rel(ApiGateway, DeviceControlService, "Прямое управление и запросы")
+
+Rel(DeviceControlService, Queue, "Публикует телеметрию устройств")
+Rel(Queue, TelemetryService, "Читает телеметрию для сохранения")
+Rel(Queue, AutomationService, "Читает телеметрию для выполнения сценариев")
+
+Rel(AutomationService, Queue, "Публикует команды для устройств")
+Rel(Queue, DeviceControlService, "Читает команды для отправки в API")
+
+Rel(DeviceControlService, api, "Запросы к устройствам и получение данных")
+
+@enduml

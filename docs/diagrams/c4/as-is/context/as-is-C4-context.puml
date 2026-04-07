@@ -1,0 +1,17 @@
+@startuml
+title "Теплый дом" Context Diagram
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Person(user, "Пользователь", "Пользователь системы теплый дом")
+Person(worker, "Специалист", "Специалист по подключению датчиков")
+System(WarmhouseSystem, "Система теплый дом", "Система управления отоплением в доме")
+
+System_Ext(sensorApi, "API Датчиков", "Внешний API для управления и получения данных с датчиков")
+
+Rel(user, WarmhouseSystem, "Отслеживает и управляет температурой отопления в доме")
+Rel(worker, WarmhouseSystem, "Добавляет датчик в систему")
+Rel(WarmhouseSystem, sensorApi, "Запрашивает и устанавливает температуру датчиков")
+@enduml
